@@ -54,7 +54,13 @@ def test_failover_advances_on_provider_error():
 
     def fake_call(model_class, prompt, *, provider, llm_model, **kwargs):
         if provider == "gemini":
-            raise StructuredOutputProviderError("rate limited", provider="gemini", llm_model=llm_model)
+            raise StructuredOutputProviderError(
+                "rate limited",
+                provider="gemini",
+                llm_model=llm_model,
+                schema_name="_SampleOut",
+                underlying_exception=RuntimeError("429"),
+            )
         return expected
 
     with patch("structured_llm_output.core.call_structured", side_effect=fake_call):
@@ -71,7 +77,13 @@ def test_async_failover_advances_on_provider_error():
 
     def fake_call(model_class, prompt, *, provider, llm_model, **kwargs):
         if provider == "gemini":
-            raise StructuredOutputProviderError("503", provider="gemini", llm_model=llm_model)
+            raise StructuredOutputProviderError(
+                "503",
+                provider="gemini",
+                llm_model=llm_model,
+                schema_name="_SampleOut",
+                underlying_exception=RuntimeError("503"),
+            )
         return expected
 
     with patch("structured_llm_output.core.call_structured", side_effect=fake_call):
