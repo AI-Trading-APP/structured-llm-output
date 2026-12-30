@@ -57,6 +57,7 @@ def test_span_records_error_on_exhausted_retry(
     stub_anthropic["responses"] = [bad, bad]  # both attempts fail with same shape
 
     import pytest
+
     from structured_llm_output import StructuredOutputValidationError
 
     with pytest.raises(StructuredOutputValidationError):

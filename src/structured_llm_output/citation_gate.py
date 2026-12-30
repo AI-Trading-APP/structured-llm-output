@@ -8,7 +8,7 @@ authoritative implementation instead of bespoke regexes.
 from __future__ import annotations
 
 import re
-from typing import Iterable, Sequence
+from collections.abc import Iterable, Sequence
 
 # Match numbers including optional currency symbol, sign, commas, decimals, and %
 _NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_])\$?(-?\d{1,3}(?:,\d{3})*(?:\.\d+)?|-?\d+(?:\.\d+)?)(%?)(?![A-Za-z0-9_])")
@@ -110,7 +110,7 @@ class CitationGate:
         allowed_url_pattern: re.Pattern[str] | None = None,
         tolerance: float = 0.01,
     ) -> None:
-        self._allowed_numbers = set(float(x) for x in allowed_numbers)
+        self._allowed_numbers = {float(x) for x in allowed_numbers}
         self._url_pattern = allowed_url_pattern or _ALLOWED_URL_RE
         self._tolerance = tolerance
 
