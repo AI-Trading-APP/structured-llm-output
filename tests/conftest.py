@@ -4,20 +4,20 @@ import json
 import os
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 # Provider SDKs validate API key presence at client construction. Tests stub
 # the actual network calls but the constructor still needs a value to be set.
 os.environ.setdefault("OPENAI_API_KEY", "test-fake-key-not-used")
 os.environ.setdefault("ANTHROPIC_API_KEY", "test-fake-key-not-used")
 
-import pytest  # noqa: E402
-from pydantic import BaseModel, Field  # noqa: E402
+import pytest
+from pydantic import BaseModel, Field
 
-from structured_llm_output import MarkdownRenderable  # noqa: E402
-from structured_llm_output.providers import anthropic as ap  # noqa: E402
-from structured_llm_output.providers import gemini as gp  # noqa: E402
-from structured_llm_output.providers import openai as op  # noqa: E402
+from structured_llm_output import MarkdownRenderable
+from structured_llm_output.providers import anthropic as ap
+from structured_llm_output.providers import gemini as gp
+from structured_llm_output.providers import openai as op
 
 
 def _resolve_golden_path() -> Path:
@@ -72,12 +72,12 @@ def gd(golden_data):
 
 
 class ScreenerFilter(MarkdownRenderable):
-    market_cap_min: Optional[int] = None
-    market_cap_max: Optional[int] = None
-    sector: Optional[list[str]] = None
-    pe_max: Optional[float] = None
-    pe_min: Optional[float] = None
-    exchange: Optional[list[str]] = None
+    market_cap_min: int | None = None
+    market_cap_max: int | None = None
+    sector: list[str] | None = None
+    pe_max: float | None = None
+    pe_min: float | None = None
+    exchange: list[str] | None = None
 
     def to_markdown(self) -> str:
         lines = ["**Filter**"]
@@ -109,8 +109,8 @@ class TraderRating(MarkdownRenderable):
 
 
 class ResearchPlanActions(BaseModel):
-    entry_price: Optional[float] = None
-    stop_loss: Optional[float] = None
+    entry_price: float | None = None
+    stop_loss: float | None = None
     position_pct: float = Field(ge=0.0, le=1.0)
 
 

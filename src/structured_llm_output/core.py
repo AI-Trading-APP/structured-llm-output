@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import asyncio
 import json
+from collections.abc import Sequence
 from typing import Any, Literal, TypeVar
 
 from pydantic import ValidationError
 
 from ._internal import _ProviderParseFailure
-from .exceptions import StructuredOutputValidationError
+from .exceptions import StructuredOutputProviderError, StructuredOutputValidationError
 from .providers import anthropic as anthropic_provider
 from .providers import gemini as gemini_provider
 from .providers import openai as openai_provider
@@ -159,3 +161,111 @@ def call_structured(
             return instance
 
         raise RuntimeError("call_structured exited retry loop without success or raise")
+
+
+DEFAULT_FAILOVER_CHAIN: tuple[tuple[Literal["anthropic", "openai", "gemini"], str], ...] = (
+    ("gemini", "gemini-2.5-flash"),
+    ("anthropic", "claude-sonnet-4-6"),
+    ("openai", "gpt-4o-2024-11-20"),
+)
+
+
+async def acall_structured(
+    model_class: type[T],
+    prompt: str,
+    *,
+    provider: Literal["anthropic", "openai", "gemini"],
+    llm_model: str,
+    system: str | None = None,
+    max_tokens: int = 4096,
+    provider_kwargs: dict[str, Any] | None = None,
+    timeout_seconds: float = 30.0,
+) -> T:
+    """Async wrapper over ``call_structured`` executing on a worker thread (REQ-12 / #4)."""
+    return await asyncio.to_thread(
+        call_structured,
+        model_class,
+        prompt,
+        provider=provider,
+        llm_model=llm_model,
+        system=system,
+        max_tokens=max_tokens,
+        provider_kwargs=provider_kwargs,
+        timeout_seconds=timeout_seconds,
+    )
+
+
+def call_structured_with_failover(
+    model_class: type[T],
+    prompt: str,
+    *,
+    provider_chain: Sequence[tuple[Literal["anthropic", "openai", "gemini"], str]] = DEFAULT_FAILOVER_CHAIN,
+    system: str | None = None,
+    max_tokens: int = 4096,
+    provider_kwargs: dict[str, Any] | None = None,
+    timeout_seconds: float = 30.0,
+) -> tuple[T, str, str]:
+    """Execute ``call_structured`` across ``provider_chain`` until one succeeds.
+
+    Fails over strictly on ``StructuredOutputProviderError`` (rate limit, 5xx, timeout).
+    Schema/validation failures bubble up immediately. Returns ``(instance, provider, model)``.
+    """
+    if not provider_chain:
+        raise ValueError("provider_chain must contain at least one (provider, llm_model) pair")
+
+    last_err: StructuredOutputProviderError | None = None
+    for provider, llm_model in provider_chain:
+        try:
+            instance = call_structured(
+                model_class,
+                prompt,
+                provider=provider,
+                llm_model=llm_model,
+                system=system,
+                max_tokens=max_tokens,
+                provider_kwargs=provider_kwargs,
+                timeout_seconds=timeout_seconds,
+            )
+            return instance, provider, llm_model
+        except StructuredOutputProviderError as exc:
+            last_err = exc
+            continue
+
+    assert last_err is not None
+    raise last_err
+
+
+async def acall_structured_with_failover(
+    model_class: type[T],
+    prompt: str,
+    *,
+    provider_chain: Sequence[tuple[Literal["anthropic", "openai", "gemini"], str]] = DEFAULT_FAILOVER_CHAIN,
+    system: str | None = None,
+    max_tokens: int = 4096,
+    provider_kwargs: dict[str, Any] | None = None,
+    timeout_seconds: float = 30.0,
+) -> tuple[T, str, str]:
+    """Async counterpart to ``call_structured_with_failover`` (REQ-12 / #4)."""
+    if not provider_chain:
+        raise ValueError("provider_chain must contain at least one (provider, llm_model) pair")
+
+    last_err: StructuredOutputProviderError | None = None
+    for provider, llm_model in provider_chain:
+        try:
+            instance = await acall_structured(
+                model_class,
+                prompt,
+                provider=provider,
+                llm_model=llm_model,
+                system=system,
+                max_tokens=max_tokens,
+                provider_kwargs=provider_kwargs,
+                timeout_seconds=timeout_seconds,
+            )
+            return instance, provider, llm_model
+        except StructuredOutputProviderError as exc:
+            last_err = exc
+            continue
+
+    assert last_err is not None
+    raise last_err

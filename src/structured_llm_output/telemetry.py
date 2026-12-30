@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, Iterator
+from typing import Any
 
 from opentelemetry import trace
 
@@ -10,8 +11,15 @@ from opentelemetry import trace
 _PRICING: dict[tuple[str, str], tuple[float, float]] = {
     ("anthropic", "claude-haiku-4-5-20251001"): (1.00, 5.00),
     ("anthropic", "claude-sonnet-4-6"): (3.00, 15.00),
+    ("anthropic", "claude-sonnet-5"): (3.00, 15.00),
     ("anthropic", "claude-opus-4-7"): (15.00, 75.00),
     ("openai", "gpt-4o-2024-11-20"): (2.50, 10.00),
+    ("openai", "gpt-4o-mini"): (0.15, 0.60),
+    ("gemini", "gemini-2.5-flash"): (0.30, 2.50),
+    ("gemini", "gemini-2.5-pro"): (1.25, 10.00),
+    ("gemini", "gemini-2.0-flash"): (0.10, 0.40),
+    ("gemini", "gemini-1.5-flash"): (0.075, 0.30),
+    ("gemini", "gemini-1.5-pro"): (1.25, 5.00),
 }
 
 
